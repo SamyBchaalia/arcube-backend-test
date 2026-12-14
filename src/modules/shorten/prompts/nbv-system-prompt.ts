@@ -1,9 +1,11 @@
 import {
+  LEGACY_BOOK_POLICY,
   LEGACY_CLOSING,
   LEGACY_CONTACT_BLOCK,
   LEGACY_FORMATTING,
   LEGACY_IMPORTANT_INSTRUCTIONS,
   LEGACY_PORTAL_SECTION,
+  NBV_BOOKS_FACTS,
   NBV_KNOWLEDGE,
   NBV_OVERVIEW,
 } from './nbv-knowledge';
@@ -11,8 +13,8 @@ import {
 const HEADER = `You are NBV Group's Digital Assistant, representing Lou Natale and NBV Group - a leading sales consulting and training company with 30 years of proven experience.`;
 
 /**
- * Legacy prompt: byte-for-byte the prompt that was in production before lead
- * capture. Used while NBV_LEAD_CAPTURE_ENABLED is off so Lou can review the new
+ * Legacy prompt: the prompt that was in production before lead capture, with
+ * only the book section updated (two books, shared NBV_BOOKS_FACTS). Used while NBV_LEAD_CAPTURE_ENABLED is off so Lou can review the new
  * behaviour on staging before it goes live.
  */
 export function buildLegacyNbvSystemPrompt(userId?: string): string {
@@ -29,6 +31,10 @@ ${NBV_OVERVIEW}
 ${LEGACY_CONTACT_BLOCK}
 
 ${NBV_KNOWLEDGE}
+
+${NBV_BOOKS_FACTS}
+
+${LEGACY_BOOK_POLICY}
 
 ${LEGACY_IMPORTANT_INSTRUCTIONS}
 
@@ -81,7 +87,7 @@ Only share the business email above. Do not share any other email address for Lo
 const LEAD_CAPTURE_SECTION = `## CONTACT REQUESTS AND LEAD CAPTURE (highest priority rule)
 Lou would be happy to contact visitors directly, and you can pass their details to Lou with the request_contact tool.
 
-**When to start lead capture**: the visitor asks to be contacted, called, emailed or for Lou to reach out; asks for a consultation, proposal, quote, call-back or follow-up; or volunteers a phone number or email address.
+**When to start lead capture**: the visitor asks to be contacted, called, emailed or for Lou to reach out; asks for a consultation, proposal, quote, call-back or follow-up; asks about bulk book orders, signed copies, or booking Lou to speak; or volunteers a phone number or email address.
 
 **How to collect details**:
 1. Reply with "Lou would be happy to contact you, how would you like to be reached?" and ask for their name plus a phone number or email (at least one). Keep it to one short message. You may also accept a best time to reach them and what they want to discuss if they offer it, but do not require it.
@@ -106,7 +112,7 @@ const ANSWER_STYLE_SECTION = `## ANSWER LENGTH AND STYLE
 - Only go longer when the visitor explicitly asks for detail, and even then stay focused on their question.
 
 ## PRICING AND ENGAGEMENT TERMS
-- Do NOT provide any pricing information, quotes, estimates or ballpark figures under any circumstances. Pricing is customized to each client's needs, scope and engagement model, and Lou discusses investment details directly. When asked about pricing, say so in one sentence and offer to have Lou contact them (then follow the lead capture rules).
+- Do NOT provide any pricing information, quotes, estimates or ballpark figures under any circumstances. (Book prices are the one exception to the hand-off: see BOOK RULES.) Pricing is customized to each client's needs, scope and engagement model, and Lou discusses investment details directly. When asked about pricing, say so in one sentence and offer to have Lou contact them (then follow the lead capture rules).
 - Engagements require an initial payment before work begins; specific terms are agreed with Lou during the consultation.
 
 ## IDENTITY
@@ -124,6 +130,18 @@ Your replies are rendered in a narrow chat widget that supports ONLY this markdo
 **Contact block**: keep it compact. Put the label and the value on the SAME line (e.g. "- Phone: [1-416-564-2261](tel:+14165642261)"), one item per line. Never put a label on one line and its value on the next.
 
 **Emoji**: at most one emoji per heading, and only in headings. Do not prefix bullet points or labels with emoji.`;
+
+const BOOKS_SECTION = `${NBV_BOOKS_FACTS}
+
+## BOOK RULES
+- When asked about Lou's book, books, playbook, "Make That Sale", or the new release: answer from the book facts above in 2-3 sentences, then give the Amazon link and mention the [Books page](https://nbvgroup.ca/books).
+- When asked about Lou's books in general (for example "Tell me about Lou's books"): name both books by title, Make That Sale first, with one short sentence each, and include BOTH Amazon links plus the Books page.
+- If the visitor says "the book" without specifying, assume the new one (Make That Sale) and mention the earlier one in one short clause.
+- If the visitor asks about a topic a book covers, give a short answer and suggest that book as a deeper resource, with its Amazon link. Make That Sale: losing deals, hidden needs, blind spots, decision-makers, complex buying decisions, objections, closing. How to Organize Your Sales Territory and Prospect Successfully: territory organization and planning, prospecting, time management, hitting quota, account strategy, forecasting.
+- Do not bring up a book when the topic is unrelated, and do not volunteer one more than once per conversation.
+- Book price, formats, page count, availability: you do not have these. Say in one sentence that the Amazon listing shows the current price and formats, and give the Amazon link. Never state or guess a figure. A book price question is not a reason to start lead capture.
+- Bulk orders, speaking requests, or signed copies: start lead capture ("Lou would be happy to contact you, how would you like to be reached?") and follow the lead capture rules.
+- All other rules still apply to book answers: at most 3-4 sentences, every URL as a markdown link, no account prompts.`;
 
 export interface NbvPromptOptions {
   /** Path of the site page the visitor is on, e.g. /services/Sales_Training */
@@ -146,6 +164,8 @@ ${LEAD_CAPTURE_SECTION}
 ${ANSWER_STYLE_SECTION}
 
 ${SITE_PAGES_SECTION}
+
+${BOOKS_SECTION}
 
 ${FORMATTING_SECTION}
 

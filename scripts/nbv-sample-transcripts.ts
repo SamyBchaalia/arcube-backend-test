@@ -3,6 +3,8 @@
  * capture flag ON, using in-memory repositories and a captured (not sent) email.
  * Run from the project root (no email is sent, nothing is written to the database):
  *   npx ts-node -r tsconfig-paths/register scripts/nbv-sample-transcripts.ts > docs/NBV_LEAD_CAPTURE_SAMPLES.md
+ * Book-knowledge checks instead (five single-turn conversations):
+ *   npx ts-node -r tsconfig-paths/register scripts/nbv-sample-transcripts.ts --books > docs/NBV_BOOK_SAMPLES.md
  */
 import 'reflect-metadata';
 import * as fs from 'fs';
@@ -148,7 +150,37 @@ async function runConversation(
   return out.join('\n');
 }
 
+const BOOK_TESTS = [
+  "Tell me about Lou's books",
+  'What is Make That Sale about?',
+  'Does Lou have a book on territory planning?',
+  'How much does the book cost?',
+  'Can I order 50 copies for my team?',
+];
+
+/** `--books`: the five book-knowledge checks, one single-turn conversation each. */
+async function runBookTranscripts(): Promise<void> {
+  const sections: string[] = [
+    '# NBV chatbot book knowledge: test transcripts',
+    '',
+    `Generated ${new Date().toISOString()} against model \`${process.env.NBV_CHAT_MODEL || 'claude-sonnet-4-6'}\`. Database and email were stubbed; no email was sent.`,
+    '',
+    '# Lead capture ON (`NBV_LEAD_CAPTURE_ENABLED=true`)',
+    '',
+  ];
+  for (const [i, q] of BOOK_TESTS.entries()) {
+    sections.push(await runConversation(`${i + 1}. ${q}`, [q], '/books'));
+  }
+  process.env.NBV_LEAD_CAPTURE_ENABLED = 'false';
+  sections.push('# Lead capture OFF (legacy prompt)', '');
+  sections.push(
+    await runConversation(`L1. ${BOOK_TESTS[0]}`, [BOOK_TESTS[0]], '/books'),
+  );
+  process.stdout.write(sections.join('\n'));
+}
+
 (async () => {
+  if (process.argv.includes('--books')) return runBookTranscripts();
   const sections: string[] = [
     '# NBV chatbot lead capture: sample transcripts',
     '',

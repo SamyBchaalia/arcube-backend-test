@@ -7,7 +7,10 @@ import { ShortenService } from './shorten.service';
 import { ChatHistoryService } from '../../chat-history/services/chat-history.service';
 import { LeadsService } from '../../leads/services/leads.service';
 import { EmailService } from '../../email/services/email.service';
-import { buildNbvSystemPrompt } from '../prompts/nbv-system-prompt';
+import {
+  buildLegacyNbvSystemPrompt,
+  buildNbvSystemPrompt,
+} from '../prompts/nbv-system-prompt';
 
 const createMock = jest.fn();
 jest.mock('@anthropic-ai/sdk', () => ({
@@ -341,5 +344,33 @@ describe('buildNbvSystemPrompt', () => {
       '[lounatale@nbvgroup.ca](mailto:lounatale@nbvgroup.ca)',
     );
     expect(prompt).not.toContain('The visitor is currently on page');
+  });
+
+  it.each([
+    ['new', buildNbvSystemPrompt()],
+    ['legacy', buildLegacyNbvSystemPrompt()],
+  ])('%s prompt knows both books, new release first', (_name, prompt) => {
+    const newTitle =
+      '"Make That Sale: A Sales Playbook for Winning in Today\'s Competitive Market"';
+    const oldTitle =
+      '"How to Organize Your Sales Territory and Prospect Successfully"';
+    expect(prompt).toContain(newTitle);
+    expect(prompt).toContain(oldTitle);
+    expect(prompt.indexOf(newTitle)).toBeLessThan(prompt.indexOf(oldTitle));
+    expect(prompt).toContain('https://www.amazon.ca/dp/B0HVFZ34MG');
+    expect(prompt).toContain('https://www.amazon.ca/dp/B0H43KHR3G');
+    expect(prompt).toContain('https://nbvgroup.ca/books');
+    expect(prompt).toContain('Foreword by John Ruffolo');
+    // Old title and the invented format line must be gone
+    expect(prompt).not.toContain('How to Manage Your Sales Territory');
+    expect(prompt).not.toMatch(/Paperback/i);
+  });
+
+  it('routes bulk orders, signed copies and speaking to lead capture', () => {
+    const prompt = buildNbvSystemPrompt();
+    expect(prompt).toContain(
+      'asks about bulk book orders, signed copies, or booking Lou to speak',
+    );
+    expect(prompt).toContain('Never state or guess a figure');
   });
 });
